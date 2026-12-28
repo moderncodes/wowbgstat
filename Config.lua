@@ -3,7 +3,16 @@ local _, T = ...
 -- Flavor switch. Retail (Midnight, 12.x) hides live combat data from addons,
 -- so BgStat_Mainline.toc loads Scoreboard_Retail.lua + Core_Retail.lua in place
 -- of CombatLog / Scoreboard / SpecScanner / Nameplates / Core.
-T.is_retail = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE)
+--
+-- WoW Forever (1.60.x, game type "camelot") is built on the 12.1.5 engine and
+-- carries the same addon restrictions, so BgStat_Forever.toc loads the same
+-- file set and Forever counts as retail here. Its project id is its own
+-- (WOW_PROJECT_CAMELOT = 18), not WOW_PROJECT_MAINLINE.
+-- Sources: https://warcraft.wiki.gg/wiki/TOC_format (camelot/forever game type),
+--   github.com/ericosg/wow-forever-addons kb/01-forever-essentials.md (id 18,
+--   observed on build 71091). /bgsprobe prints the live value.
+T.is_forever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
+T.is_retail  = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or T.is_forever
 
 -- Own character name. Every module goes through this one accessor so retail
 -- can serve a cached copy (see Core_Retail.lua) instead of calling UnitName

@@ -881,9 +881,7 @@ local function build_kills_tab(parent)
 
     local sub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sub:SetPoint("TOPLEFT", 12, -32)
-    sub:SetText(T.is_retail
-        and "Last 500 killing blows across saved matches. Retail does not expose the spell or damage of a kill."
-        or  "Last 500 killing blows across saved matches. Older kills may lack damage/realm data.")
+    sub:SetText("Last 500 killing blows across saved matches. Older kills may lack damage/realm data.")
 
     local empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableLarge")
     empty:SetPoint("CENTER", 0, 0)
@@ -911,14 +909,6 @@ local function build_kills_tab(parent)
           tooltip = "Date and time of the kill. Kills saved before this feature fall back to the match's end time.",
           cell = function(v) return format_time(v) end },
     }
-
-    -- Retail has no combat log, so a kill carries no spell or damage. Drop
-    -- those two columns and hand their width to Victim.
-    if T.is_retail then
-        table.remove(columns, 5)   -- Killed With
-        table.remove(columns, 4)   -- Damage
-        columns[2].width = columns[2].width + 240
-    end
 
     local function get_rows()
         return T.history.recent_kills(500)
@@ -1220,16 +1210,22 @@ local function build_main_frame()
     content_parent:SetPoint("TOPLEFT", 4, -28)
     content_parent:SetPoint("BOTTOMRIGHT", -4, 4)
 
-    content_frames[1] = build_last_match_tab(content_parent)
-    content_frames[2] = build_history_tab(content_parent)
-    content_frames[3] = build_classes_tab(content_parent)
-    content_frames[4] = build_specs_tab(content_parent)
-    content_frames[5] = build_kills_tab(content_parent)
-    content_frames[6] = build_trends_tab(content_parent)
+    local tab_defs = {
+        { "Last Match", build_last_match_tab },
+        { "History",    build_history_tab },
+        { "Classes",    build_classes_tab },
+        { "Specs",      build_specs_tab },
+        { "Kills",      build_kills_tab },
+        { "Trends",     build_trends_tab },
+    }
+    -- Retail can't attribute a kill to a player (see Core_Retail.lua), so the
+    -- Kills tab is not built there and Trends becomes tab 5.
+    if T.is_retail then table.remove(tab_defs, 5) end
 
-    -- Build tabs at the bottom of the main frame
-    local tab_names = { "Last Match", "History", "Classes", "Specs", "Kills", "Trends" }
-    for i, name in ipairs(tab_names) do
+    -- Build each tab's content and its button at the bottom of the main frame
+    for i, def in ipairs(tab_defs) do
+        local name = def[1]
+        content_frames[i] = def[2](content_parent)
         -- CharacterFrameTabButtonTemplate only ships with the classic flavors;
         -- mainline replaced it with PanelTabButtonTemplate (12.1 UI source:
         -- Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml).
@@ -1246,7 +1242,7 @@ local function build_main_frame()
         PanelTemplates_TabResize(tab, 0)
         tabs[i] = tab
     end
-    PanelTemplates_SetNumTabs(f, 6)
+    PanelTemplates_SetNumTabs(f, #tab_defs)
 
     main_frame = f
     show_tab(1)

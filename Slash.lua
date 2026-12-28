@@ -8,7 +8,9 @@ SlashCmdList.BGSTAT = function(msg)
     if msg == "" then
         T.ui.toggle()
     elseif msg == "help" then
-        DEFAULT_CHAT_FRAME:AddMessage("BgStat: /bgstat (toggle window) | /bgstat last | /bgstat history | /bgstat classes | /bgstat specs | /bgstat kills | /bgstat trends | /bgstat send | /bgstat config | /bgstat clear")
+        DEFAULT_CHAT_FRAME:AddMessage("BgStat: /bgstat (toggle window) | /bgstat last | /bgstat history | /bgstat classes | /bgstat specs"
+            .. (T.is_retail and "" or " | /bgstat kills")
+            .. " | /bgstat trends | /bgstat send | /bgstat config | /bgstat clear")
     elseif msg == "last" or msg == "report" then
         T.ui.show(1)
     elseif msg == "history" then
@@ -18,9 +20,13 @@ SlashCmdList.BGSTAT = function(msg)
     elseif msg == "specs" then
         T.ui.show(4)
     elseif msg == "kills" then
-        T.ui.show(5)
+        if T.is_retail then
+            DEFAULT_CHAT_FRAME:AddMessage("BgStat: Retail hides kill details from addons, so there is no Kills tab")
+        else
+            T.ui.show(5)
+        end
     elseif msg == "trends" then
-        T.ui.show(6)
+        T.ui.show(T.is_retail and 5 or 6)
     elseif msg == "config" or msg == "options" then
         T.options.open()
     elseif msg == "send" then

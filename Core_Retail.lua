@@ -11,10 +11,11 @@ local refresh_until   = 0
 -- ============================================================================
 -- Options that have nothing to drive on retail: no inspect scanner, no
 -- nameplate badges (UnitName on a player unit is secret in PvP, so a nameplate
--- can't be joined to a scoreboard row), no live ranks.
+-- can't be joined to a scoreboard row), no live ranks, no killing-blow voice
+-- lines (see "Killing blows" below).
 -- ============================================================================
 for _, key in ipairs({
-    "spec_scan_enabled", "disable_error_speech",
+    "spec_scan_enabled", "kb_sound_enabled", "disable_error_speech",
     "nameplates_header", "nameplate_friendly", "nameplate_enemy", "rank_scope",
 }) do T.options.args[key] = nil end
 
@@ -39,35 +40,12 @@ local function cache_identity()
 end
 
 -- ============================================================================
--- Killing blows. 12.0 removed COMBAT_LOG_EVENT_UNFILTERED for addons and
--- brought PARTY_KILL back as a standalone event: (attackerGUID, targetGUID),
--- flagged SecretWhenUnitIdentityRestricted. That leaves who-killed-whom but
--- no spell and no damage, so retail kill rows carry neither.
+-- Killing blows: not tracked on retail. PARTY_KILL fires for every kill by a
+-- raid member, and both GUIDs are secret for the whole match (verified
+-- in-game 2026-10-02: 6 events, all secret, in a match with 2 own KBs), so
+-- neither "was it mine" nor "who died" can be read. The KB count per match
+-- still comes from the scoreboard.
 -- ============================================================================
-local function on_party_kill(attacker, target)
-    if hasanysecretvalues(attacker, target) then return end
-
-    local pet = UnitGUID("pet")
-    local mine = attacker == T.my_guid
-        or (not issecretvalue(pet) and attacker == pet)
-    if not mine or target:sub(1, 7) ~= "Player-" then return end
-
-    local _, class, _, _, _, name, realm = GetPlayerInfoByGUID(target)
-    if hasanysecretvalues(class, name, realm) then
-        class, name, realm = nil, nil, nil
-    end
-    -- Scoreboard names use the normalized realm (no spaces or hyphens), so
-    -- "Area 52" has to become "Area52" for the victim to match their row.
-    local full = (realm and realm ~= "") and (name .. "-" .. realm:gsub("[%s%-]", "")) or name
-
-    T.store.add_kill({
-        victim       = full,
-        victim_full  = full,
-        victim_class = class,
-        at           = time(),
-    })
-    T.on_killing_blow(full, class)
-end
 
 -- ============================================================================
 -- BG lifecycle
@@ -160,14 +138,116 @@ frame:SetScript("OnEvent", function(self, event, ...)
 
     elseif event == "UPDATE_BATTLEFIELD_SCORE" then
         if in_bg and winner ~= nil then snapshot() end
-
-    elseif event == "PARTY_KILL" then
-        if in_bg then on_party_kill(...) end
     end
 end)
 
 for _, e in ipairs({
     "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
     "PVP_MATCH_COMPLETE", "ADDON_RESTRICTION_STATE_CHANGED",
-    "UPDATE_BATTLEFIELD_SCORE", "PARTY_KILL",
+    "UPDATE_BATTLEFIELD_SCORE",
 }) do frame:RegisterEvent(e) end
+
+-- ==== DEBUG: killing blow recap probe (remove after diagnosis) ====
+local OVERALL = Enum.DamageMeterSessionType.Overall
+
+local function s(v)
+    if issecretvalue(v) then return "<secret>" end
+    return tostring(v)
+end
+
+local function dbg_log(line)
+    BgStatUI.dbg = BgStatUI.dbg or {}
+    table.insert(BgStatUI.dbg, line)
+end
+
+local function dbg_try(label, fn)
+    local ok, err = pcall(fn)
+    if not ok then dbg_log(label .. " ERROR: " .. s(err)) end
+end
+
+local function dbg_probe(label)
+    local mine = saved_match_ref and saved_match_ref.players[T.me()]
+    dbg_log(string.format("== %s %s in_bg=%s combat=%s scoreboard_kb=%s",
+        label, date("%H:%M:%S"), tostring(in_bg), tostring(InCombatLockdown()),
+        tostring(mine and mine.kills)))
+
+    dbg_try("deaths", function()
+        local sources = C_DamageMeter.GetCombatSessionFromType(
+            OVERALL, Enum.DamageMeterType.Deaths).combatSources
+
+        local with_overkill, without_overkill, no_events, oldest = 0, 0, 0, nil
+        for _, src in ipairs(sources) do
+            local events = C_DeathRecap.GetRecapEvents(src.deathRecapID)
+            local kb = events and events[1]
+            if not kb then
+                no_events = no_events + 1
+                if no_events <= 3 then
+                    dbg_log(string.format("  no_events class=%s display=%s recap=%s has_events=%s",
+                        s(src.classFilename), s(src.sourceDisplayType), s(src.deathRecapID),
+                        s(C_DeathRecap.HasRecapEvents(src.deathRecapID))))
+                end
+            else
+                if not oldest or kb.timestamp < oldest then oldest = kb.timestamp end
+                if bit.band(kb.sourceFlags or 0, 0x1) ~= 0 then
+                    if (kb.overkill or -1) >= 0 then
+                        with_overkill = with_overkill + 1
+                    else
+                        without_overkill = without_overkill + 1
+                    end
+                    dbg_log(string.format(
+                        "  kb victim=%s class=%s display=%s by=%s guid_mine=%s flags=%s event=%s spell=%s (%s) amount=%s overkill=%s age_sec=%d",
+                        s(kb.destName), s(src.classFilename), s(src.sourceDisplayType),
+                        s(kb.sourceName), tostring(kb.sourceGUID == T.my_guid),
+                        s(kb.sourceFlags), s(kb.event), s(kb.spellName), s(kb.spellId),
+                        s(kb.amount), s(kb.overkill), math.floor(time() - kb.timestamp)))
+                end
+            end
+        end
+        dbg_log(string.format(
+            "deaths=%d no_events=%d mine_with_overkill=%d mine_without_overkill=%d oldest_death_age_sec=%s",
+            #sources, no_events, with_overkill, without_overkill,
+            tostring(oldest and math.floor(time() - oldest))))
+    end)
+end
+
+local dbg_frame = CreateFrame("Frame")
+dbg_frame:RegisterEvent("PVP_MATCH_COMPLETE")
+dbg_frame:SetScript("OnEvent", function()
+    C_Timer.NewTicker(5, function(ticker)
+        if InCombatLockdown() or not saved_match_ref then return end
+        ticker:Cancel()
+        dbg_probe("auto")
+    end, 12)
+end)
+
+local dbg_win
+local function show_dbg(text)
+    if not dbg_win then
+        dbg_win = CreateFrame("Frame", nil, UIParent, "BasicFrameTemplateWithInset")
+        dbg_win:SetSize(700, 400)
+        dbg_win:SetPoint("CENTER")
+        dbg_win:SetFrameStrata("DIALOG")
+        local scroll = CreateFrame("ScrollFrame", nil, dbg_win, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 10, -30)
+        scroll:SetPoint("BOTTOMRIGHT", -30, 10)
+        local eb = CreateFrame("EditBox", nil, scroll)
+        eb:SetMultiLine(true)
+        eb:SetFontObject(ChatFontNormal)
+        eb:SetWidth(650)
+        eb:SetAutoFocus(false)
+        eb:SetScript("OnEscapePressed", function() dbg_win:Hide() end)
+        scroll:SetScrollChild(eb)
+        dbg_win.eb = eb
+    end
+    dbg_win.eb:SetText(text)
+    dbg_win:Show()
+    dbg_win.eb:SetFocus()
+    dbg_win.eb:HighlightText()
+end
+
+SLASH_BGSDBG1 = "/bgsdbg"
+SlashCmdList.BGSDBG = function(msg)
+    if msg == "clear" then BgStatUI.dbg = nil return end
+    if msg == "probe" then dbg_probe("manual") end
+    show_dbg(table.concat(BgStatUI.dbg or {}, "\n"))
+end

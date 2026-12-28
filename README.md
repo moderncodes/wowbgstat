@@ -8,6 +8,11 @@ One folder, two clients. The game picks the TOC for its own flavor:
 |-----------------|-----------------------|-----------|
 | TBC Anniversary | `BgStat.toc`          | `20506`   |
 | Retail          | `BgStat_Mainline.toc` | `120100`  |
+| WoW Forever     | `BgStat_Forever.toc`  | `16001`   |
+
+WoW Forever runs on the retail engine with the same addon restrictions, so it
+uses the retail code path: everything under [Retail differences](#retail-differences)
+applies to it too.
 
 See [Retail differences](#retail-differences) for what the retail client does not allow.
 
@@ -17,6 +22,7 @@ See [Retail differences](#retail-differences) for what the retail client does no
 ```
    <WoW>\_anniversary_\Interface\AddOns\      (TBC Anniversary)
    <WoW>\_retail_\Interface\AddOns\           (Retail)
+   <WoW>\_forever_\Interface\AddOns\          (WoW Forever)
 ```
 
    The folder is `_anniversary_`, **not** `_classic_` (TBC Classic 2021)
