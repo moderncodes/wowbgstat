@@ -28,7 +28,6 @@ local function format_number(n)
     elseif n >= 1e3 then return string.format("%.1fk", n / 1e3)
     else return tostring(n) end
 end
-T.format_number = format_number
 
 -- ============================================================================
 -- End-of-match auto report

@@ -6,11 +6,12 @@ local _, T = ...
 --
 -- WoW Forever (1.60.x, game type "camelot") is built on the 12.1.5 engine and
 -- carries the same addon restrictions, so BgStat_Forever.toc loads the same
--- file set and Forever counts as retail here. Its project id is its own
+-- files plus SpecScanner_Forever.lua (its scoreboard has no spec), and
+-- Forever counts as retail here. Its project id is its own
 -- (WOW_PROJECT_CAMELOT = 18), not WOW_PROJECT_MAINLINE.
 -- Sources: https://warcraft.wiki.gg/wiki/TOC_format (camelot/forever game type),
 --   github.com/ericosg/wow-forever-addons kb/01-forever-essentials.md (id 18,
---   observed on build 71091). /bgsprobe prints the live value.
+--   observed on builds 71091 and 71619).
 T.is_forever = (WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 T.is_retail  = (WOW_PROJECT_ID == WOW_PROJECT_MAINLINE) or T.is_forever
 
@@ -68,3 +69,16 @@ T.nameplate_enemy    = true
 -- "global"  = rank every player in the BG together
 -- "faction" = rank each team separately
 T.rank_scope = "global"
+
+-- Class -> talent tree index -> tree name. Shared by the spec scanners.
+T.spec_names = {
+    DRUID   = { "Balance",       "Feral",         "Restoration" },
+    HUNTER  = { "Beast Mastery", "Marksmanship",  "Survival"    },
+    MAGE    = { "Arcane",        "Fire",          "Frost"       },
+    PALADIN = { "Holy",          "Protection",    "Retribution" },
+    PRIEST  = { "Discipline",    "Holy",          "Shadow"      },
+    ROGUE   = { "Assassination", "Combat",        "Subtlety"    },
+    SHAMAN  = { "Elemental",     "Enhancement",   "Restoration" },
+    WARLOCK = { "Affliction",    "Demonology",    "Destruction" },
+    WARRIOR = { "Arms",          "Fury",          "Protection"  },
+}

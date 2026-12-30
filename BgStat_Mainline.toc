@@ -2,7 +2,7 @@
 ## Title: BgStat
 ## Notes: Battleground stats from the end-of-match scoreboard: history, class and spec analytics, trends (Retail 12.1)
 ## Author: TBC Anniversary port
-## Version: 1.1.0
+## Version: 1.1.1
 ## X-License: MIT
 ## SavedVariables: BgStatDB
 ## SavedVariablesPerCharacter: BgStatUI

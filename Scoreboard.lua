@@ -3,12 +3,6 @@ local _, T = ...
 local mod = {}
 T.scoreboard = mod
 
-local class_loc_to_token = {
-    Warrior = "WARRIOR", Paladin = "PALADIN", Hunter = "HUNTER", Rogue = "ROGUE",
-    Priest  = "PRIEST",  Shaman  = "SHAMAN",  Mage   = "MAGE",   Warlock = "WARLOCK",
-    Druid   = "DRUID",
-}
-
 -- ============================================================================
 -- Rank passes.
 --
@@ -92,8 +86,4 @@ function mod.refresh()
     end
 
     assign_ranks(T.store.get_all_players())
-end
-
-function mod.is_match_over()
-    return GetBattlefieldWinner() ~= nil
 end

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: BgStat
-## Notes: Battleground stats from the end-of-match scoreboard: history, class analytics, trends (WoW Forever 1.60)
+## Notes: Battleground stats from the end-of-match scoreboard: history, class and spec analytics, trends (WoW Forever 1.60)
 ## Author: TBC Anniversary port
-## Version: 1.1.0
+## Version: 1.1.1
 ## X-License: MIT
 ## SavedVariables: BgStatDB
 ## SavedVariablesPerCharacter: BgStatUI
@@ -12,9 +12,9 @@ Config.lua
 Options.lua
 Store.lua
 Scoreboard_Retail.lua
+SpecScanner_Forever.lua
 History.lua
 Report.lua
 UI.lua
 Slash.lua
 Core_Retail.lua
-Probe_Forever.lua

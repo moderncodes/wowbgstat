@@ -399,10 +399,6 @@ function mod.show_match_popup(match)
     popup_frame:Show()
 end
 
-function mod.hide_match_popup()
-    if popup_frame then popup_frame:Hide() end
-end
-
 -- ============================================================================
 -- Tab content: Last Match
 -- ============================================================================
@@ -748,8 +744,9 @@ local function build_specs_tab(parent)
 
     local header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     header:SetPoint("TOPLEFT", 12, -10)
-    header:SetText(T.is_retail and "Specs (both factions — from the scoreboard)"
-                                or  "Specs (friendlies only — auto-scanned)")
+    local from_scoreboard = T.is_retail and not T.is_forever
+    header:SetText(from_scoreboard and "Specs (both factions — from the scoreboard)"
+                                   or  "Specs (friendlies only — auto-scanned)")
 
     local sub = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sub:SetPoint("TOPLEFT", 12, -32)
@@ -765,7 +762,7 @@ local function build_specs_tab(parent)
         { key = "_idx",         label = "#",        width = 28,  align = "CENTER",
           tooltip = "Row position under the current sort. Re-numbers whenever you change the sort column or direction." },
         { key = "label",        label = "Spec + Class", width = 170,
-          tooltip = T.is_retail
+          tooltip = from_scoreboard
               and "Specialization as listed on the end-of-match scoreboard (both factions). Gold rows marked (YOU) are your own characters, tracked separately from the population."
               or  "Dominant talent tree detected by the auto-scanner (friendly faction only, must have been within ~28 yards during a BG). Gold rows marked (YOU) are your own characters, tracked separately from the population.",
           cell = function(_, row)
@@ -1258,10 +1255,6 @@ function mod.show(tab_index)
     local f = build_main_frame()
     f:Show()
     show_tab(tab_index or active_tab)
-end
-
-function mod.hide()
-    if main_frame then main_frame:Hide() end
 end
 
 function mod.toggle(tab_index)

@@ -3,24 +3,11 @@ local _, T = ...
 local mod = {}
 T.spec_scanner = mod
 
--- ============================================================================
--- Class -> tab index -> spec name. Static map for TBC (no dual-spec).
--- ============================================================================
-local SPEC_NAMES = {
-    DRUID   = { "Balance",       "Feral",         "Restoration" },
-    HUNTER  = { "Beast Mastery", "Marksmanship",  "Survival"    },
-    MAGE    = { "Arcane",        "Fire",          "Frost"       },
-    PALADIN = { "Holy",          "Protection",    "Retribution" },
-    PRIEST  = { "Discipline",    "Holy",          "Shadow"      },
-    ROGUE   = { "Assassination", "Combat",        "Subtlety"    },
-    SHAMAN  = { "Elemental",     "Enhancement",   "Restoration" },
-    WARLOCK = { "Affliction",    "Demonology",    "Destruction" },
-    WARRIOR = { "Arms",          "Fury",          "Protection"  },
-}
-
+-- Class -> tab index -> spec name, from the static map in Config.lua
+-- (TBC has no spec API and no dual-spec).
 function mod.spec_name(class_token, tab_index)
     if not class_token or not tab_index then return nil end
-    local list = SPEC_NAMES[class_token]
+    local list = T.spec_names[class_token]
     return list and list[tab_index] or nil
 end
 T.spec_name = mod.spec_name   -- UI seam; retail supplies its own in Scoreboard_Retail.lua
@@ -194,12 +181,4 @@ end
 function mod.set_enabled(v)
     enabled = v
     if not v then mod.stop() end
-end
-
-function mod.is_enabled() return enabled end
-
-function mod.get_detected_count()
-    local c = 0
-    for _ in pairs(detected) do c = c + 1 end
-    return c
 end

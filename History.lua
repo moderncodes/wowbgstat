@@ -64,7 +64,6 @@ local function is_mine(m, me)
         or (m.character == nil and m.players[me] ~= nil)
 end
 
-function mod.get_all()    return BgStatDB.matches end
 function mod.delete_all() BgStatDB.matches = {} end
 
 function mod.get_last() return BgStatDB.matches[#BgStatDB.matches] end

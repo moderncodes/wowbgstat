@@ -37,7 +37,7 @@ function mod.handle_event()
     -- The kill is opened at PARTY_KILL, its spell/damage filled by the next
     -- damage event to that victim, and closed at UNIT_DIED (falling back to
     -- the previous hit if no damage event arrived in between).
-    local _, event, _, _, source_name, source_flags, _,
+    local _, event, _, _, _, source_flags, _,
                     _, dest_name, dest_flags, _,
                     arg1, arg2, arg3, arg4 = CombatLogGetCurrentEventInfo()
 

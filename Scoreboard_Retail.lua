@@ -37,6 +37,12 @@ function mod.read()
             -- matched by GUID and filed under T.me() so every
             -- `players[T.me()]` lookup in History/UI/Report finds it.
             local name = (s.guid == T.my_guid) and T.me() or s.name
+            local spec
+            if T.is_forever then
+                spec = T.spec_scanner.get_spec(s.guid)
+            elseif s.talentSpec ~= "" then
+                spec = s.talentSpec
+            end
             T.store.set_player(name, {
                 name            = name,
                 class           = s.classToken,
@@ -47,7 +53,7 @@ function mod.read()
                 honorable_kills = s.honorableKills,
                 damage          = s.damageDone,
                 healing         = s.healingDone,
-                spec_tab        = s.talentSpec ~= "" and s.talentSpec or nil,
+                spec_tab        = spec,
             })
         end
     end

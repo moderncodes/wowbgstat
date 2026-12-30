@@ -1,4 +1,4 @@
-# BgStat — TBC Anniversary (2.5.6) and Retail (12.1)
+# BgStat — TBC Anniversary (2.5.6), Retail (12.1) and WoW Forever (1.60)
 
 Battleground stats, killing-blow tracking, and a six-tab post-match window.
 
