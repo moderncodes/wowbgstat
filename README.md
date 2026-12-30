@@ -12,7 +12,9 @@ One folder, two clients. The game picks the TOC for its own flavor:
 
 WoW Forever runs on the retail engine with the same addon restrictions, so it
 uses the retail code path: everything under [Retail differences](#retail-differences)
-applies to it too.
+applies to it too, except specs. Forever's scoreboard does not list a spec, so
+BgStat inspects teammates during the match and uses the talent tree with the
+most points. Only teammates who came within inspect range get a spec.
 
 See [Retail differences](#retail-differences) for what the retail client does not allow.
 
@@ -107,8 +109,9 @@ Retail (12.0+) returns *secret values* to addons for the whole length of a PvP m
 | Feature                          | Retail                                                                                      |
 |----------------------------------|---------------------------------------------------------------------------------------------|
 | Last Match, History, Classes, Trends | Same as Anniversary                                                                     |
-| Specs                            | **Both factions, every player** — the scoreboard lists the spec, no inspecting needed       |
-| Kills                            | Victim, class, time (`PARTY_KILL`). No spell, no killing-hit damage                         |
+| Specs (Retail)                   | **Both factions, every player** — the scoreboard lists the spec, no inspecting needed       |
+| Specs (WoW Forever)              | Teammates only — inspected during the match                                                 |
+| Kills tab and voice lines        | Not available — killer and victim are secret for the whole match                            |
 | Honor                            | Your scoreboard row (`honorGained`), not chat parsing                                       |
 | Nameplate K/D and rank badges    | Not available — live scoreboard numbers are secret, and unit names can't be matched to rows |
 | Matches you leave early          | Not saved — the scoreboard never unlocks, so there is nothing to record                     |
@@ -117,7 +120,7 @@ Retail (12.0+) returns *secret values* to addons for the whole length of a PvP m
 |----------------------------------------------|-----------------------------------------------------------------------------------|
 | Kills, deaths, HKs, damage, healing, honor, spec | `C_PvP.GetScoreInfo` after `PVP_MATCH_COMPLETE` (flagged `SecretInActivePvPMatch`) |
 | Win/Loss                                     | `PVP_MATCH_COMPLETE` payload                                                      |
-| Your personal KBs                            | `PARTY_KILL` event + `GetPlayerInfoByGUID`                                        |
+| Specs on WoW Forever                         | `INSPECT_READY` + `C_Traits` (points per talent tree)                             |
 
 ## Notes
 - History is capped at the last 100 matches (configurable via `/bgstat config` or `Config.lua`).
